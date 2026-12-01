@@ -36,6 +36,9 @@ python -m bugbot.rules.uplift_ni_cleanup --production
 # Clear needinfos requested from accounts that cannot answer
 python -m bugbot.rules.unanswerable_ni_cleanup --production
 
+# Send each gecko-triage team's changed bugs to the gecko-triage agent
+python -m bugbot.rules.gecko_triage --production
+
 # Send a mail if the logs are not empty
 # MUST ALWAYS BE THE LAST COMMAND
 python -m bugbot.log --send
