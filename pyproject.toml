@@ -30,6 +30,7 @@ dependencies = [
   "sentry-sdk>=3.0.1",
   "sqlalchemy==1.3.24",
   "tenacity==9.2.1",
+  "tomli==2.4.1; python_version < '3.11'",
   "whatthepatch>=0.0.5",
 ]
 

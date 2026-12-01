@@ -429,6 +429,12 @@
     "max_days_in_cache": 30,
     "max_triggers": 5
   },
+  "gecko_triage": {
+    "days_lookup": 1,
+    "max_days_in_cache": 0,
+    "max_triggers": 20,
+    "receivers": ["alwu@mozilla.com"]
+  },
   "performancebug": {
     "max_days_in_cache": 7,
     "days_lookup": 7
