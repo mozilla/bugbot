@@ -57,6 +57,7 @@ class CheckWikiPage:
         "accessibilitybug.py",
         "performancebug.py",
         "frontend_triage.py",  # piloting on a few components before documenting it
+        "hackbot_capable.py",  # piloting on the perf testing components
     }
 
     def __init__(self) -> None:
