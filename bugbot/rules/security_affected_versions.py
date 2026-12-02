@@ -63,12 +63,13 @@ class SecurityAffectedVersions(BzCleaner):
             )
         )
 
-        # Release status flags for every branch we care about. De-duplicated to
-        # avoid emitting a redundant query clause when ESR flags coincide.
+        # Release status flags for beta, release and ESR. Nightly is ignored: it
+        # can be inferred from the beta version, and it is set when the patch
+        # lands in firefox-main. De-duplicated to avoid emitting a redundant query
+        # clause when ESR flags coincide.
         self.status_flags = list(
             dict.fromkeys(
                 [
-                    utils.get_flag(self.versions["central"], "status", "nightly"),
                     utils.get_flag(self.versions["beta"], "status", "beta"),
                     utils.get_flag(self.versions["release"], "status", "release"),
                     *self.esr_flags,
