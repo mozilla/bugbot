@@ -69,6 +69,9 @@ python -m bugbot.rules.spambug --production
 # Send newly filed frontend bugs to the frontend-triage agent
 python -m bugbot.rules.frontend_triage --production
 
+# Send newly filed perf testing bugs to the hackbot-capable agent to fix the simple ones
+python -m bugbot.rules.hackbot_capable --production
+
 # Suggest components for untriaged bugs (hourly, list only bugs on which we acted)
 python -m bugbot.rules.component --frequency hourly --production
 
