@@ -72,3 +72,38 @@ def test_has_merged_github_pr():
     ) as is_github_pr_merged:
         assert not perf_alert.has_merged_github_pr(bug)
         is_github_pr_merged.assert_not_called()
+
+
+def test_handle_bug_perf_alert_added_later():
+    from bugbot.rules.perfalert_resolved_regression import PerfAlertResolvedRegression
+
+    bug = {
+        "id": 1,
+        "comments": [],
+        "history": [
+            {
+                "who": "performance-sheriff-bot@mozilla.tld",
+                "when": "2024-10-02T00:00:00Z",
+                "changes": [
+                    {"field_name": "keywords", "added": "perf-alert", "removed": ""}
+                ],
+            },
+            {
+                "who": "user@example.com",
+                "when": "2024-10-03T00:00:00Z",
+                "changes": [
+                    {"field_name": "status", "added": "RESOLVED", "removed": "NEW"},
+                    {"field_name": "resolution", "added": "FIXED", "removed": ""},
+                ],
+            },
+        ],
+    }
+    data = {}
+
+    assert PerfAlertResolvedRegression().handle_bug(bug, data) is None
+    assert data == {}
+
+    # The same bug is handled when the keyword was set at bug creation
+    bug["history"].pop(0)
+    assert PerfAlertResolvedRegression().handle_bug(bug, data) == bug
+    assert data["1"]["needinfo"]

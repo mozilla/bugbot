@@ -12,6 +12,19 @@ from bugbot import logger, utils
 from bugbot.bzcleaner import BzCleaner
 from bugbot.user_activity import UserActivity, UserStatus
 
+PERF_SHERIFF_BOT = "performance-sheriff-bot@mozilla.tld"
+
+
+def was_perf_alert_added_later(bug):
+    # Keywords set at bug creation are not recorded in the history, so a
+    # history entry adding perf-alert means that it was added afterwards
+    return any(
+        specific_change["field_name"] == "keywords"
+        and "perf-alert" in specific_change["added"].split(", ")
+        for change in bug["history"]
+        for specific_change in change["changes"]
+    )
+
 
 class PerfAlertInactiveRegression(BzCleaner):
     def __init__(self, ndays=3):
@@ -27,6 +40,11 @@ class PerfAlertInactiveRegression(BzCleaner):
         if len(bug["regressed_by"]) != 1:
             # either we don't have access to the regressor,
             # or there's more than one, either way leave things alone
+            return
+
+        if was_perf_alert_added_later(bug):
+            # The bug wasn't filed as a performance regression, the keyword was
+            # added to it later (e.g. to flag an improvement caused by its patch)
             return
 
         # Skip bugs that haven't been inactive for enough business days
@@ -52,11 +70,12 @@ class PerfAlertInactiveRegression(BzCleaner):
             "id",
             "regressed_by",
             "last_change_time",
+            "history",
         ]
 
-        # Find all bugs that have perf-alert, and regression in their keywords. Only
-        # look for bugs after October 1st, 2024 to prevent triggering comments on older
-        # performance regressions
+        # Find all bugs filed by the performance sheriff bot that have perf-alert,
+        # and regression in their keywords. Only look for bugs after October 1st,
+        # 2024 to prevent triggering comments on older performance regressions
         params = {
             "include_fields": fields,
             "f1": "creation_ts",
@@ -73,6 +92,9 @@ class PerfAlertInactiveRegression(BzCleaner):
             "f5": "days_elapsed",
             "o5": "greaterthaneq",
             "v5": self.ndays,
+            "f6": "reporter",
+            "o6": "equals",
+            "v6": PERF_SHERIFF_BOT,
             "status": ["UNCONFIRMED", "NEW", "REOPENED"],
             "resolution": ["---"],
         }

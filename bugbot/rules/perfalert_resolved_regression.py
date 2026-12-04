@@ -11,6 +11,10 @@ from libmozdata.bugzilla import BugzillaUser
 
 from bugbot.bzcleaner import BzCleaner
 from bugbot.constants import BOT_MAIN_ACCOUNT
+from bugbot.rules.perfalert_inactive_regression import (
+    PERF_SHERIFF_BOT,
+    was_perf_alert_added_later,
+)
 from bugbot.utils import is_bot_email
 
 RESOLUTION_KEYWORDS = (
@@ -85,9 +89,10 @@ class PerfAlertResolvedRegression(BzCleaner):
             "attachments.is_obsolete",
         ]
 
-        # Find all bugs that have perf-alert, and regression in their keywords. Search
-        # for bugs that have been changed in the last day. Only look for bugs after
-        # October 1st, 2024 to prevent triggering comments on older performance regressions
+        # Find all bugs filed by the performance sheriff bot that have perf-alert,
+        # and regression in their keywords. Search for bugs that have been changed
+        # in the last day. Only look for bugs after October 1st, 2024 to prevent
+        # triggering comments on older performance regressions
         params = {
             "include_fields": fields,
             "f3": "creation_ts",
@@ -104,6 +109,9 @@ class PerfAlertResolvedRegression(BzCleaner):
             "f5": "resolution",
             "o5": "changedbefore",
             "v5": end_date,
+            "f6": "reporter",
+            "o6": "equals",
+            "v6": PERF_SHERIFF_BOT,
         }
 
         return params
@@ -278,6 +286,11 @@ class PerfAlertResolvedRegression(BzCleaner):
                 bug_info["nickname"] = user_emails_to_names[bug_info["status_author"]]
 
     def handle_bug(self, bug, data):
+        if was_perf_alert_added_later(bug):
+            # The bug wasn't filed as a performance regression, the keyword was
+            # added to it later (e.g. to flag an improvement caused by its patch)
+            return
+
         # Match all the resolutions with resolution comments if they exist
         bug_id = str(bug["id"])
         bug_comments = bug["comments"]
