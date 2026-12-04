@@ -212,6 +212,23 @@ def test_a_failing_trigger_does_not_stop_the_others(triggered, monkeypatch):
     assert rule.left_for_next_run == 1
 
 
+def test_failed_triggers_count_toward_the_cap(monkeypatch):
+    # During an outage each attempt can wait out the request timeout, so the
+    # cap bounds attempts, not successes.
+    monkeypatch.setenv("HACKBOT_API_URL", "https://hackbot.example")
+    calls = []
+
+    def down(agent, inputs, dedupe_key=None):
+        calls.append(inputs["bug_id"])
+        raise RuntimeError("hackbot down")
+
+    monkeypatch.setattr("bugbot.rules.perf_triage.trigger_agent_run", down)
+    rule = _rule(dryrun=False, max_triggers=2)
+    assert rule.trigger_runs(_bugs(1, 2, 3, 4)) == {}
+    assert calls == [1, 2]
+    assert rule.left_for_next_run == 4
+
+
 # --- the email report --------------------------------------------------- #
 
 

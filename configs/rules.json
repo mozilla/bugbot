@@ -426,7 +426,6 @@
     "max_triggers": 5
   },
   "perf_triage": {
-    "days_lookup": 1,
     "max_days_in_cache": 30,
     "max_triggers": 5
   },

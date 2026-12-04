@@ -153,8 +153,11 @@ class PerfTriage(BzCleaner):
             raise ValueError(f"HACKBOT_API_URL is not set; cannot start {AGENT} runs")
 
         triggered: dict = {}
+        # Failures count toward the cap too, so an outage costs at most
+        # `max_triggers` timeouts instead of one per matching bug.
+        attempts = 0
         for bugid, bug in bugs.items():
-            if len(triggered) >= self.max_triggers:
+            if attempts >= self.max_triggers:
                 logger.warning(
                     "Reached the cap of %d %s runs; the rest wait for the next run",
                     self.max_triggers,
@@ -162,6 +165,7 @@ class PerfTriage(BzCleaner):
                 )
                 break
 
+            attempts += 1
             try:
                 # One run per bug, ever: the cache forgets after
                 # `max_days_in_cache`, and a bug reset to `?` after the agent
