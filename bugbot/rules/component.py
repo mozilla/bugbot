@@ -145,18 +145,10 @@ class Component(BzCleaner):
             for bug_id, data in fenix_general_classification.items():
                 confidence = data["prob"][data["index"]]
 
-                fenix_suggestion = data["class"]
-                # Older versions of the model only returned the component name.
-                if "::" not in fenix_suggestion:
-                    if fenix_suggestion == "General":
-                        continue
-                    fenix_suggestion = f"Firefox for Android::{fenix_suggestion}"
-
                 if (
                     confidence > self.fenix_confidence_threshold
-                    and fenix_suggestion != "Firefox for Android::General"
+                    and data["class"] != "Firefox for Android::General"
                 ):
-                    data["class"] = fenix_suggestion
                     bugs[bug_id] = data
 
         results = {}
