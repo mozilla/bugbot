@@ -7,7 +7,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from bugbot import utils
 from bugbot.people import People
-from bugbot.rules.hackbot_capable import COMPONENTS, HackbotCapable
+from bugbot.rules.perf_fix_scout import COMPONENTS, PerfFixScout
 
 EMPLOYEE_MAIL = "employee@mozilla.com"
 
@@ -36,7 +36,7 @@ def people(monkeypatch):
 
 
 def _rule(**over):
-    rule = HackbotCapable()
+    rule = PerfFixScout()
     for key, value in over.items():
         setattr(rule, key, value)
     return rule
@@ -64,7 +64,7 @@ def triggered(monkeypatch):
         calls.append((agent, inputs))
         return f"run-{inputs['bug_id']}"
 
-    monkeypatch.setattr("bugbot.rules.hackbot_capable.trigger_agent_run", fake_trigger)
+    monkeypatch.setattr("bugbot.rules.perf_fix_scout.trigger_agent_run", fake_trigger)
     return calls
 
 
@@ -95,8 +95,8 @@ def test_does_not_use_the_default_product_list():
 def test_triggers_one_run_per_bug(triggered):
     bugs = _rule(dryrun=False).trigger_runs(_bugs(1, 2))
     assert triggered == [
-        ("hackbot-capable", {"bug_id": 1}),
-        ("hackbot-capable", {"bug_id": 2}),
+        ("perf-fix-scout", {"bug_id": 1}),
+        ("perf-fix-scout", {"bug_id": 2}),
     ]
     assert bugs["1"]["run_id"] == "run-1"
 
@@ -124,7 +124,7 @@ def test_a_failing_trigger_does_not_stop_the_others(triggered, monkeypatch):
             raise RuntimeError("hackbot down")
         return f"run-{inputs['bug_id']}"
 
-    monkeypatch.setattr("bugbot.rules.hackbot_capable.trigger_agent_run", flaky)
+    monkeypatch.setattr("bugbot.rules.perf_fix_scout.trigger_agent_run", flaky)
 
     rule = _rule(dryrun=False)
     bugs = rule.trigger_runs(_bugs(1, 2))

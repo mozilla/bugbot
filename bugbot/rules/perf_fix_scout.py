@@ -7,14 +7,14 @@ from bugbot.bzcleaner import BzCleaner
 from bugbot.hackbot_utils import trigger_agent_run
 from bugbot.people import People
 
-AGENT = "hackbot-capable"
+AGENT = "perf-fix-scout"
 
 PRODUCT = "Testing"
 COMPONENTS = ["Performance", "mozperftest", "Raptor", "Talos", "AWSY", "Condprofile"]
 
 
-class HackbotCapable(BzCleaner):
-    """Send newly filed bugs to hackbot's hackbot-capable agent to fix.
+class PerfFixScout(BzCleaner):
+    """Send newly filed bugs to hackbot's perf-fix-scout agent to fix.
 
     Only open bugs filed by a Mozilla employee are sent.
 
@@ -106,4 +106,4 @@ class HackbotCapable(BzCleaner):
 
 
 if __name__ == "__main__":
-    HackbotCapable().run()
+    PerfFixScout().run()

@@ -429,7 +429,7 @@
     "max_days_in_cache": 30,
     "max_triggers": 5
   },
-  "hackbot_capable": {
+  "perf_fix_scout": {
     "hours_lookup": 2,
     "max_days_in_cache": 7,
     "max_triggers": 5,
