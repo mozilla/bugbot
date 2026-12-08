@@ -42,9 +42,6 @@ class SecurityHigherDuplicates(BzCleaner):
     def description(self):
         return "Security bugs with duplicates that have a higher security rating"
 
-    def filter_no_nag_keyword(self):
-        return False
-
     def handle_bug(self, bug, data):
         data[str(bug["id"])] = {
             "rating": get_rating(bug["keywords"]),
