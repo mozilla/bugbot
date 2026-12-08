@@ -31,7 +31,7 @@ def get_rating(keywords):
 
 
 def is_higher(a, b):
-    return a is not None and (b is None or SEC_RANK[a] > SEC_RANK[b])
+    return SEC_RANK[a] > SEC_RANK[b]
 
 
 class SecurityHigherDuplicates(BzCleaner):
@@ -84,7 +84,7 @@ class SecurityHigherDuplicates(BzCleaner):
             else:
                 del bugs[bug_id]
 
-        # Exclude duplicates that were linked before downgrading the rating
+        # Exclude duplicates that were linked before the rating was last changed
         Bugzilla(
             bugs.keys(),
             include_fields=["id", "triage_owner", "assigned_to", "history"],
@@ -101,12 +101,12 @@ class SecurityHigherDuplicates(BzCleaner):
         if bug["rating"]:
             data[bug["id"]] = bug
 
-    def _get_last_rating_downgrade_time(self, bug):
+    def _get_last_rating_change_time(self, bug):
         for entry in reversed(bug["history"]):
             for change in entry["changes"]:
-                if change["field_name"] == "keywords" and is_higher(
-                    get_rating(change["removed"].split(", ")),
-                    get_rating(change["added"].split(", ")),
+                if change["field_name"] == "keywords" and any(
+                    k in SEC_RANK
+                    for k in change["removed"].split(", ") + change["added"].split(", ")
                 ):
                     return entry["when"]
         return None
@@ -114,13 +114,13 @@ class SecurityHigherDuplicates(BzCleaner):
     def _handle_final_bug_filtering(self, bug, data):
         bugid = str(bug["id"])
         duplicates = data[bugid]["duplicates"]
-        downgrade_time = self._get_last_rating_downgrade_time(bug)
-        if downgrade_time:
+        change_time = self._get_last_rating_change_time(bug)
+        if change_time:
             duplicates = [
                 dup_bug
                 for dup_bug in duplicates
                 # cf_last_resolved reflects when it was linked as a duplicate
-                if dup_bug["cf_last_resolved"] > downgrade_time
+                if dup_bug["cf_last_resolved"] > change_time
             ]
 
         if duplicates and self.add_auto_ni(bugid, utils.get_mail_to_ni(bug)):
@@ -140,7 +140,7 @@ class SecurityHigherDuplicates(BzCleaner):
     def get_bz_params(self, date):
         return {
             "include_fields": ["keywords", "duplicates"],
-            # Open or fixed bugs, but not ones that are themselves duplicates
+            # Open or closed bugs, but not ones that are themselves duplicates
             "f0": "resolution",
             "o0": "notequals",
             "v0": "DUPLICATE",
@@ -156,6 +156,11 @@ class SecurityHigherDuplicates(BzCleaner):
             "f4": "longdesc",
             "o4": "casesubstring",
             "v4": "could you consider increasing the security rating of this bug to",
+            # Linking a duplicate adds a comment here, so it bumps delta_ts. Keep
+            # the window in line with the duplicate cutoff in get_bugs.
+            "f5": "delta_ts",
+            "o5": "greaterthan",
+            "v5": "-61d",
         }
 
 
