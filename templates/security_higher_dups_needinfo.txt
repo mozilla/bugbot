@@ -1,0 +1,8 @@
+This bug is rated `{{ extra[bugid]["rating"] or "none" }}`. However, the following {{ plural("bug duplicate has", extra[bugid]["duplicates"], "bug duplicates have") }} a higher security rating:
+{% for bug in extra[bugid]["duplicates"] -%}
+- Bug {{ bug["id"] }}: {{ bug["rating"] }}
+{% endfor %}
+
+:{{ nickname }}, could you consider increasing the security rating of this bug to `{{ extra[bugid]["suggested_rating"] }}`?
+
+{{ documentation }}

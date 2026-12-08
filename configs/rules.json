@@ -458,6 +458,9 @@
     "must_run": ["Mon"],
     "additional_receivers": ["dveditz@mozilla.com", "fbraun@mozilla.com"]
   },
+  "security_higher_dups": {
+    "additional_receivers": ["release-mgmt@mozilla.com", "dveditz@mozilla.com"]
+  },
   "security_affected_versions": {
     "exclude_products": ["NSS"]
   },

@@ -190,6 +190,9 @@ python -m bugbot.rules.security_unhide_dups --production
 # Suggest increasing the severity when duplicate bugs have higher severity
 python -m bugbot.rules.severity_higher_dups --production
 
+# Suggest increasing the security rating when duplicate bugs have a higher rating
+python -m bugbot.rules.security_higher_dups --production
+
 # Detect outdated triage owner rotation definitions
 python -m bugbot.rules.triage_rotations_outdated --production
 
