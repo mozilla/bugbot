@@ -279,6 +279,7 @@
   },
   "no_severity_ni": {
     "weeks_lookup": 1,
+    "needinfo_skiplist": ["dkeeler@mozilla.com"],
     "escalation": {
       "default": {
         "[0;+∞[": {
