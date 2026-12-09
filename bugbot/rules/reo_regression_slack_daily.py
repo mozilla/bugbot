@@ -38,6 +38,7 @@ from bugbot.components import ComponentName, fetch_component_teams
 # of the REO tab's.
 from bugbot.constants import HIGH_SEVERITY
 from bugbot.people import People
+from bugbot.team_managers import TeamManagers
 
 # reo slack channel
 CHANNEL = "C04C6CQQR9T"
@@ -339,25 +340,59 @@ def team_breakdown(bugs: list[dict]) -> str:
     return ", ".join(bug_link(team_bugs, f"{{}} {team}") for team, team_bugs in ranked)
 
 
-def director_of(bug: dict) -> str:
-    """The first director above a bug's triage owner, or the owner if a director.
+def director_above(mail: str | None) -> str | None:
+    """The first director above a mail, or the person if a director.
 
     Walked up the org chart in the people data, so a bug's director moves with
     the triage rotations. `seen` stops the walk should the chart loop.
     """
     people = People.get_instance()
-    mail = bug.get("triage_owner")
     seen = set()
     while mail and mail not in seen:
         seen.add(mail)
         person = people.get_info(mail)
         if person is None:
-            break
+            return None
         if person["isdirector"] == "TRUE":
             return person["cn"]
         mail = people.get_manager_mail(mail)
 
-    return UNKNOWN_DIRECTOR
+    return None
+
+
+@functools.cache
+def team_managers() -> TeamManagers:
+    return TeamManagers()
+
+
+@functools.cache
+def exact_mail(name: str) -> str | None:
+    """The mail of the one person called exactly `name`, else None.
+
+    Not the fuzzy name search the team managers use, which can land on someone
+    else when the name is not in the people data.
+    """
+    people = People.get_instance().people.values()
+    name = name.strip()
+    mails = {person["mail"] for person in people if person["cn"].strip() == name}
+    return mails.pop() if len(mails) == 1 else None
+
+
+def director_of(bug: dict) -> str:
+    """The director above a bug's triage owner.
+
+    Falls back to the director above the manager of the team owning the bug's
+    component when the triage owner is not found in the people data.
+    """
+    director = director_above(bug.get("triage_owner"))
+    if director:
+        return director
+
+    manager = team_managers().get_team_manager(team_of(bug), fallback=False)
+    if manager is None:
+        return UNKNOWN_DIRECTOR
+
+    return director_above(exact_mail(str(manager["name"]))) or UNKNOWN_DIRECTOR
 
 
 def director_breakdown(bugs: list[dict]) -> str:
