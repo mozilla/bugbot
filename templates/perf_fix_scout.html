@@ -1,0 +1,32 @@
+<p>
+    The following employee-filed {{ plural('bug', data, pword='bugs') }} {{ plural('was', data, pword='were') }} sent to the perf-fix-scout agent. For the bugs it finds simple enough, the agent posts its analysis on the bug and starts the bug-fix agent, which submits a patch to Phabricator. It leaves the others untouched.
+</p>
+<table {{ table_attrs }}>
+    <thead>
+        <tr>
+            <th>Bug</th>
+            <th>Summary</th>
+            <th>Component</th>
+            <th>Run</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for i, (bugid, summary, component, run_id) in enumerate(data) -%}
+            <tr {% if i % 2 == 0 %}bgcolor="#E0E0E0"
+            {% endif -%}
+            >
+            <td>
+                <a href="https://bugzilla.mozilla.org/show_bug.cgi?id={{ bugid }}">{{ bugid }}</a>
+            </td>
+            <td>{{ summary | e }}</td>
+            <td>{{ component | e }}</td>
+            <td>{{ run_id }}</td>
+        </tr>
+    {% endfor -%}
+</tbody>
+</table>
+{% if extra.left_for_next_run %}
+    <p>
+        <b>{{ extra.left_for_next_run }}</b> more {{ plural('bug', extra.left_for_next_run, pword='bugs') }} matched but {{ plural('was', extra.left_for_next_run, pword='were') }} not sent this time, either over the cap on how many agent runs one invocation may start, or because the run failed to start. {{ plural('It', extra.left_for_next_run, pword='They') }} will be tried again on the next run.
+    </p>
+{% endif %}

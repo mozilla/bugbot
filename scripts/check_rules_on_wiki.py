@@ -58,6 +58,7 @@ class CheckWikiPage:
         "performancebug.py",
         "frontend_triage.py",  # piloting on a few components before documenting it
         "perf_triage.py",  # piloting before documenting it
+        "perf_fix_scout.py",  # piloting on the perf testing components
     }
 
     def __init__(self) -> None:
