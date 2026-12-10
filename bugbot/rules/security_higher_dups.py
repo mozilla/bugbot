@@ -90,6 +90,8 @@ class SecurityHigherDuplicates(BzCleaner):
         ).wait()
 
         self.extra_ni = bugs
+        # Link to the bugs left after the filtering above, not the broader query.
+        self.query_url = utils.get_bz_search_url({"bug_id": ",".join(bugs.keys())})
 
         return bugs
 
