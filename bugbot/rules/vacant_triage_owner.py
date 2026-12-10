@@ -127,7 +127,7 @@ class TriageOwnerVacant(BzCleaner, Nag):
         for i, component in enumerate(components):
             params = {
                 "resolution": "---",
-                "severity": "--",
+                "bug_severity": "--",
                 "bug_type": "defect",
                 "product": component["product"],
                 "component": component["component"],
