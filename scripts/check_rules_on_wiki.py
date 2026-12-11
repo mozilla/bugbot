@@ -58,6 +58,7 @@ class CheckWikiPage:
         "performancebug.py",
         "frontend_triage.py",  # piloting on a few components before documenting it
         "perf_triage.py",  # piloting before documenting it
+        "perf_triage_retriage.py",  # piloting before documenting it
         "gecko_triage.py",  # piloting with one team before documenting it
     }
 
