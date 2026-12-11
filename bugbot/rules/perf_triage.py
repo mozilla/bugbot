@@ -13,10 +13,41 @@ AGENT = "perf-triage"
 # unattended, so widening its reach should take a code review.
 TRIAGED_COMPONENT = ("Core", "Performance: General")
 
-# Every hackbot agent comments as this account, so a bug `bug-fix` has worked is
-# skipped too. Safe direction: the cost is a bug we skip, not a second unattended
-# comment on one that already has one.
 HACKBOT_EMAIL = "hackbot@mozilla.tld"
+
+# What marks a hackbot comment as this agent's, since every hackbot agent
+# comments as HACKBOT_EMAIL: hackbot-api writes the agent's name into the hidden
+# front matter BMO reads for the comment's agent label. Not the calculator link:
+# other agents' comments mention it too (1840252, 1918854).
+PERF_TRIAGE_MARKER = "agent: perf-triage"
+
+
+def is_perf_triage_comment(comment: dict) -> bool:
+    """Whether a comment is perf-triage's, from its `creator` and `text`."""
+    return comment.get("creator") == HACKBOT_EMAIL and PERF_TRIAGE_MARKER in (
+        comment.get("text") or ""
+    )
+
+
+def add_perf_triage_commented(params: dict, negate: bool = False) -> None:
+    """Add a clause matching bugs perf-triage has commented on, or not.
+
+    Bugzilla does not tie `commenter` and `longdesc` to the same comment; only
+    hackbot-api writes front matter, so the marker in a person's comment is
+    unlikely.
+    """
+
+    def add(**clause):
+        n = utils.get_last_field_num(params)
+        params.update({f"{k}{n}": v for k, v in clause.items()})
+
+    if negate:
+        add(n=1, j="AND", f="OP")
+    else:
+        add(j="AND", f="OP")
+    add(f="commenter", o="equals", v=HACKBOT_EMAIL)
+    add(f="longdesc", o="substring", v=PERF_TRIAGE_MARKER)
+    add(f="CP")
 
 
 class PerfTriage(BzCleaner):
@@ -69,11 +100,9 @@ class PerfTriage(BzCleaner):
         params = {
             "include_fields": ["id", "summary", "creator"],
             "resolution": "---",
-            "n1": 1,
-            "f1": "commenter",
-            "o1": "equals",
-            "v1": HACKBOT_EMAIL,
         }
+        # A bug another hackbot agent commented on still needs a rating.
+        add_perf_triage_commented(params, negate=True)
 
         def add(**clause):
             n = utils.get_last_field_num(params)

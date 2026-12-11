@@ -75,6 +75,9 @@ python -m bugbot.rules.frontend_triage --production
 # Send bugs waiting for performance triage to the perf-triage agent
 python -m bugbot.rules.perf_triage --production
 
+# Post bugs reset to Performance Impact ? after perf-triage rated them
+python -m bugbot.rules.perf_triage_retriage --production
+
 # MUST ALWAYS BE AFTER COMPONENTS (to reset the priority if mandatory)
 # Reset the priority if the product::component changed after the priority has been set
 python -m bugbot.rules.prod_comp_changed_with_priority --production
