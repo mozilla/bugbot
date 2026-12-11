@@ -52,8 +52,6 @@ class ToTriage(BzCleaner, Nag):
         if not utils.check_product_component(self.components, bug):
             return None
 
-        bugid = str(bug["id"])
-        data[bugid] = {"type": bug["type"]}
         return bug
 
     def set_people_to_nag(self, bug, buginfo):
