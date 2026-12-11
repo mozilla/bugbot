@@ -81,7 +81,7 @@ class NoCrashes(BzCleaner):
             if not added:
                 res.append([M - L, [s]])
         res = [x for _, x in res if len(x)]
-        return res, max(len(x) for x in res)
+        return res, max((len(x) for x in res), default=0)
 
     def bughandler(self, bug, data):
         """bug handler for the Bugzilla query"""
