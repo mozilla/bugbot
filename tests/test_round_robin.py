@@ -101,6 +101,7 @@ def make_round_robin(round_robin_people, monkeypatch):
                 ("2019-02-24", "cd"),
                 ("2019-02-28", "ef"),
                 ("2019-03-05", "ef"),
+                ("2019-03-07", "gh"),
                 ("2019-03-08", "gh"),
             ],
         ),
@@ -111,6 +112,7 @@ def make_round_robin(round_robin_people, monkeypatch):
                 ("2019-02-24", "ab"),
                 ("2019-02-28", "cd"),
                 ("2019-03-05", "cd"),
+                ("2019-03-07", "gh"),
                 ("2019-03-08", "gh"),
             ],
         ),
@@ -144,7 +146,8 @@ def test_get_who_to_nag(round_robin_config, make_round_robin):
     rr = make_round_robin(round_robin_config)
 
     assert rr.get_who_to_nag("2019-02-25") == {}
-    for date in ("2019-03-01", "2019-03-05", "2019-03-07", "2019-03-10"):
+    # 2019-02-28 + 7 days is the end date of the calendars
+    for date in ("2019-02-28", "2019-03-01", "2019-03-05", "2019-03-07", "2019-03-10"):
         assert rr.get_who_to_nag(date) == {
             "gh@mozilla.com": {"team": {"nobody": True, "persons": []}}
         }
