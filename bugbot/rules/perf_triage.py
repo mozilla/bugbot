@@ -2,6 +2,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import re
+
+from libmozdata.bugzilla import Bugzilla
+
 from bugbot import logger, utils
 from bugbot.bzcleaner import BzCleaner
 from bugbot.hackbot_utils import api_url, trigger_agent_run
@@ -18,16 +22,66 @@ TRIAGED_COMPONENT = ("Core", "Performance: General")
 # comment on one that already has one.
 HACKBOT_EMAIL = "hackbot@mozilla.tld"
 
+# Triage waits while someone has been asked for diagnostics, and runs once they
+# answer: the answer is often the evidence the rating needs (bug 2102168 was
+# rated 14 hours before its memory report and about:support arrived).
+PENDING = "pending-needinfo"
+
+# What a needinfo asking for diagnostics says. A flag does not say what it asks
+# for, so the comment posted with it is read. "profile" alone is not enough: a
+# needinfo asking to "try a new profile" asks for a test, not for data.
+DIAGNOSTICS_REQUEST = re.compile(
+    r"profiler"
+    r"|share\.firefox\.dev"
+    r"|\b(?:capture|record|attach|share|upload|take|grab)\w*\s+"
+    r"(?:a\s+|another\s+|new\s+)?(?:performance\s+)?profile"
+    r"|about:memory|memory\s+(?:report|dump)"
+    r"|about:support|troubleshooting\s+info"
+    r"|about:logging|MOZ_LOG|\b(?:network|http|netwerk)\s+logs?\b",
+    re.IGNORECASE,
+)
+
+
+def asks_for_diagnostics(text: str) -> bool:
+    return bool(DIAGNOSTICS_REQUEST.search(text or ""))
+
+
+def diagnostics_needinfos(flags: list[dict], comments: list[dict]) -> list[dict]:
+    """The open needinfos whose request asks for a profile, memory report or logs.
+
+    A needinfo set with a comment is stamped with the comment's time, by the
+    same account, so that is how the two are matched. One set without a comment
+    cannot be read, so it does not hold triage.
+    """
+    asked = {
+        (c["creator"], c["creation_time"])
+        for c in comments
+        if asks_for_diagnostics(c.get("text", ""))
+    }
+    return [
+        f
+        for f in flags
+        if f["name"] == "needinfo"
+        and f["status"] == "?"
+        and (f.get("setter"), f.get("creation_date")) in asked
+    ]
+
 
 class PerfTriage(BzCleaner):
     """Ask hackbot's perf-triage agent to rate bugs waiting for performance triage.
 
     A bug qualifies when, within the lookup window, its Performance Impact was set
     to `?` (and still is) or it landed in `TRIAGED_COMPONENT` (and is still there),
-    whether by being filed that way or by a later change. `handle_bug` drops bots.
+    whether by being filed that way or by a later change; or, at any age, when it
+    is parked at `pending-needinfo`. `handle_bug` drops bots.
 
-    This rule only starts runs: the agent rates the bug and comments on it itself,
-    so nothing is written to Bugzilla from here.
+    While a needinfo asking for diagnostics is open, a bug is not triaged: an
+    unrated one is parked at `pending-needinfo` (the one write this rule makes,
+    with no comment), and a parked one is left alone. A parked bug whose needinfo
+    has cleared is sent for triage. Parked and waiting bugs are kept out of the
+    cache so the next run looks at them again.
+
+    The agent rates the bug and comments on it itself.
     """
 
     def __init__(self) -> None:
@@ -35,6 +89,8 @@ class PerfTriage(BzCleaner):
         self.max_triggers = self.get_config("max_triggers", 10)
         self.left_for_next_run = 0
         self.backlog = False
+        self.parked: list[str] = []
+        self.waiting: list[str] = []
 
     def add_custom_arguments(self, parser):
         parser.add_argument(
@@ -67,7 +123,13 @@ class PerfTriage(BzCleaner):
         start_date, _ = self.get_dates(date)
 
         params = {
-            "include_fields": ["id", "summary", "creator"],
+            "include_fields": [
+                "id",
+                "summary",
+                "creator",
+                "flags",
+                "cf_performance_impact",
+            ],
             "resolution": "---",
             "n1": 1,
             "f1": "commenter",
@@ -113,6 +175,9 @@ class PerfTriage(BzCleaner):
         recently("component", component)
         add(f="CP")
 
+        # No window: the value itself keeps a parked bug in the queue.
+        add(f="cf_performance_impact", o="equals", v=PENDING)
+
         add(f="CP")
 
         return params
@@ -123,14 +188,50 @@ class PerfTriage(BzCleaner):
 
         # `bughandler` rebuilds each row from id + summary alone, so the reporter
         # has to be carried over by hand to reach the report.
-        data[str(bug["id"])] = {"creator": bug["creator"]}
+        data[str(bug["id"])] = {
+            "creator": bug["creator"],
+            "flags": bug.get("flags", []),
+            "impact": bug.get("cf_performance_impact"),
+        }
 
         return bug
 
     def get_bugs(self, date="today", bug_ids=[], chunk_size=None):
-        return self.trigger_runs(
-            super().get_bugs(date=date, bug_ids=bug_ids, chunk_size=chunk_size)
-        )
+        bugs = super().get_bugs(date=date, bug_ids=bug_ids, chunk_size=chunk_size)
+        self.fetch_needinfo_comments(bugs)
+        return self.trigger_runs(self.hold_for_diagnostics(bugs))
+
+    def fetch_needinfo_comments(self, bugs: dict) -> None:
+        """Comments, only for the bugs with an open needinfo to read."""
+        ids = [
+            bugid
+            for bugid, bug in bugs.items()
+            if any(
+                f["name"] == "needinfo" and f["status"] == "?"
+                for f in bug.get("flags", [])
+            )
+        ]
+        if not ids:
+            return
+
+        def handler(bug, bugid, data):
+            data[str(bugid)]["comments"] = bug["comments"]
+
+        Bugzilla(bugids=ids, commenthandler=handler, commentdata=bugs).get_data().wait()
+
+    def hold_for_diagnostics(self, bugs: dict) -> dict:
+        """Park or skip the bugs waiting on diagnostics; return the ones to triage."""
+        to_triage = {}
+        for bugid, bug in bugs.items():
+            if diagnostics_needinfos(bug.get("flags", []), bug.get("comments", [])):
+                if bug.get("impact") == PENDING:
+                    self.waiting.append(bugid)
+                else:
+                    self.parked.append(bugid)
+                    self.autofix_changes[bugid] = {"cf_performance_impact": PENDING}
+            else:
+                to_triage[bugid] = bug
+        return to_triage
 
     def trigger_runs(self, bugs: dict) -> dict:
         """Start a triage run per bug, and return the ones we actually started.
@@ -184,7 +285,11 @@ class PerfTriage(BzCleaner):
         return triggered
 
     def get_extra_for_template(self):
-        return {"left_for_next_run": self.left_for_next_run}
+        return {
+            "left_for_next_run": self.left_for_next_run,
+            "parked": self.parked,
+            "waiting": self.waiting,
+        }
 
 
 if __name__ == "__main__":

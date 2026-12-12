@@ -32,3 +32,11 @@
         <b>{{ extra.left_for_next_run }}</b> more {{ plural('bug', extra.left_for_next_run, pword='bugs') }} matched but {{ plural('was', extra.left_for_next_run, pword='were') }} not sent this time — either over the cap on how many agent runs one invocation may start, or the run failed to start. {{ plural('It', extra.left_for_next_run, pword='They') }} will be picked up on the next run.
     </p>
 {% endif %}
+{% if extra.parked %}
+    <p>
+        Parked at <code>pending-needinfo</code> until their diagnostics needinfo is answered:
+        {% for bugid in extra.parked -%}
+            <a href="https://bugzilla.mozilla.org/show_bug.cgi?id={{ bugid }}">{{ bugid }}</a>{{ ", " if not loop.last }}
+        {%- endfor %}.
+    </p>
+{% endif %}
