@@ -502,14 +502,18 @@ def needs_severity(bug: dict, cutoff: datetime.datetime) -> bool:
 
 
 def needs_answer(bug: dict, cutoff: datetime.datetime) -> bool:
-    """A bug with a needinfo nobody has answered, aged from when it was asked.
+    """A bug with a needinfo on staff that nobody has answered, aged from when it was asked.
+
+    Needinfos on external people are ignored.
 
     Several open requests still only count the bug once. Aged from the flag's
     creation_date, which is when the request now standing was made, so one asked
     again after an answer is aged from the second ask.
     """
+    people = People.get_instance()
     return any(
         lmdutils.get_date_ymd(flag["creation_date"]) < cutoff
+        and people.is_mozilla(flag.get("requestee", "").lower())
         for flag in utils.get_needinfo(bug)
     )
 
