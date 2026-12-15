@@ -141,6 +141,12 @@ def test_skips_bugs_hackbot_has_commented_on():
     assert (True, "commenter", "equals", HACKBOT_EMAIL) in chart
 
 
+def test_skips_meta_bugs():
+    params = _rule().get_bz_params(DATE)
+    assert params["keywords"] == "meta"
+    assert params["keywords_type"] == "nowords"
+
+
 def test_queries_only_open_bugs_in_named_products():
     rule = _rule()
     params = rule.get_bz_params(DATE)

@@ -180,6 +180,9 @@ class PerfTriage(BzCleaner):
 
         add(f="CP")
 
+        # A meta bug tracks other bugs; it has no single problem to rate.
+        params.update(keywords="meta", keywords_type="nowords")
+
         return params
 
     def handle_bug(self, bug, data):
