@@ -62,12 +62,13 @@ class PerformanceBug(BzCleaner):
             "f1": "creation_ts",
             "o1": "greaterthan",
             "v1": start_date,
-            # Perf alert bugs are handled by the perf sheriffs. The bugs with a
-            # perf keyword are kept, as they still need a Performance Impact
-            # (the model gives them a probability of 1).
+            # Perf alert bugs are handled by the perf sheriffs, and telemetry
+            # alert bugs by the owners of the probes. The bugs with a perf
+            # keyword are kept, as they still need a Performance Impact (the
+            # model gives them a probability of 1).
             "f2": "keywords",
             "o2": "nowords",
-            "v2": "perf-alert",
+            "v2": "perf-alert,telemetry-alert",
             "f3": "cf_performance_impact",
             "o3": "equals",
             "v3": "---",

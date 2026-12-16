@@ -57,3 +57,10 @@ def test_excludes_performance_components():
     assert excluded == performancebug.PERFORMANCE_COMPONENTS
     # Performance tooling, not a performance problem component.
     assert ("Testing", "Performance") not in excluded
+
+
+def test_excludes_alert_bugs():
+    params = PerformanceBug().get_bz_params("2026-12-16")
+    assert params["f2"] == "keywords"
+    assert params["o2"] == "nowords"
+    assert set(params["v2"].split(",")) == {"perf-alert", "telemetry-alert"}
