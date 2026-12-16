@@ -141,7 +141,8 @@ class JSONCalendar(Calendar):
             return self.team
 
         i = bisect_left(self.dates, date)
-        if i == len(self.dates):
+        if i == len(self.dates) or (date == self.dates[i] and self.team[i] is None):
+            # the date is on or after the end date of the calendar
             self.cache[date] = []
             return []
 
