@@ -433,7 +433,7 @@
   "gecko_triage": {
     "days_lookup": 1,
     "max_days_in_cache": 0,
-    "max_triggers": 20,
+    "max_triggers": 30,
     "receivers": ["alwu@mozilla.com"]
   },
   "performancebug": {
