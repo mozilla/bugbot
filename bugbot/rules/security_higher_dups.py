@@ -45,6 +45,7 @@ class SecurityHigherDuplicates(BzCleaner):
     def handle_bug(self, bug, data):
         data[str(bug["id"])] = {
             "rating": get_rating(bug["keywords"]),
+            "resolution": bug["resolution"] or "OPEN",
             "duplicates": bug["duplicates"],
         }
 
@@ -134,11 +135,11 @@ class SecurityHigherDuplicates(BzCleaner):
         return self.extra_ni
 
     def columns(self):
-        return ["id", "summary", "rating", "suggested_rating"]
+        return ["id", "summary", "resolution", "rating", "suggested_rating"]
 
     def get_bz_params(self, date):
         return {
-            "include_fields": ["keywords", "duplicates"],
+            "include_fields": ["keywords", "duplicates", "resolution"],
             # Open or closed bugs, but not ones that are themselves duplicates
             "f0": "resolution",
             "o0": "notequals",
