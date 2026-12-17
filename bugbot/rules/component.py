@@ -20,6 +20,12 @@ class Component(BzCleaner):
         )
         self.component_confidence_threshold = self.get_config("confidence_threshold")
         self.fenix_confidence_threshold = self.get_config("fenix_confidence_threshold")
+        self.general_move_confidence_threshold = self.get_config(
+            "general_move_confidence_threshold"
+        )
+        self.general_move_confidence_thresholds_by_product = self.get_config(
+            "general_move_confidence_thresholds_by_product", {}
+        )
 
     def add_custom_arguments(self, parser):
         parser.add_argument(
@@ -83,6 +89,16 @@ class Component(BzCleaner):
             "o10": "notequals",
             "v10": "update-bot@bmo.tld",
         }
+
+    def get_move_threshold(self, bug):
+        # Moving a bug out of a General component needs more confidence: bugs are
+        # often filed there on purpose.
+        if bug["component"] == "General":
+            return self.general_move_confidence_thresholds_by_product.get(
+                bug["product"], self.general_move_confidence_threshold
+            )
+
+        return self.component_confidence_threshold
 
     def get_bugs(self, date="today", bug_ids=[]):
         def meets_threshold(bug_data):
@@ -222,7 +238,7 @@ class Component(BzCleaner):
             if self.frequency == "daily":
                 results[bug_id] = result
 
-            if prob[index] >= self.component_confidence_threshold:
+            if prob[index] >= self.get_move_threshold(bug):
                 self.autofix_component[bug_id] = {
                     "product": suggested_product,
                     "component": suggested_component,
