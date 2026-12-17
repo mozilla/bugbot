@@ -69,6 +69,17 @@
     "must_run": ["Mon"],
     "additional_receivers": ["fbraun@mozilla.com"]
   },
+  "security_unfixed_high": {
+    "must_run": ["Mon"],
+    "waiting_days": 42,
+    "receivers": ["fbraun@mozilla.com"],
+    "cc": []
+  },
+  "security_unfixed_critical": {
+    "waiting_days": 2,
+    "receivers": ["fbraun@mozilla.com"],
+    "cc": []
+  },
   "patch_closed_bug": {
     "additional_receivers": "rm"
   },

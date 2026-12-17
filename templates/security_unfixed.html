@@ -1,0 +1,34 @@
+<p>
+    {% if extra["rating"] == "sec-critical" -%}
+        The following sec-critical {{ plural('bug is', data, pword='bugs are') }} still unfixed {{ extra["waiting_days"] }} or more days after being rated. sec-critical bugs must be fixed as soon as possible: please make sure {{ plural('it is', data, pword='they are') }} actively being worked on, with the highest priority.
+    {%- else -%}
+        The following externally reported sec-high {{ plural('bug is', data, pword='bugs are') }} close to being unfixed for 2 months since being rated. Externally reported sec-high bugs are expected to be fixed in less than 2 months, including on affected release branches; please make sure {{ plural('it is', data, pword='they are') }} fixed before then, or that the rating is still accurate.
+    {%- endif %}
+</p>
+<table {{ table_attrs }}>
+    <thead>
+        <tr>
+            <th>Bug</th>
+            <th>Product :: Component</th>
+            <th>Assignee</th>
+            <th>Days since rating</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for i, (bugid, product, component, assignee, age) in enumerate(data) -%}
+            <tr {% if i % 2 == 0 %}bgcolor="#E0E0E0"
+            {% endif -%}
+            >
+            <td>
+                <a href="https://bugzilla.mozilla.org/show_bug.cgi?id={{ bugid }}">{{ bugid }}</a>
+            </td>
+            <td>{{ product | e }} :: {{ component | e }}</td>
+            <td>{{ assignee | e }}</td>
+            <td>{{ age }}</td>
+        </tr>
+    {% endfor -%}
+</tbody>
+</table>
+<p>
+    If a bug no longer matches how it is flagged, please update it: lower the security rating if it was overestimated, or add <code>unsupported-config</code> if it only affects a configuration we do not ship. If a bug needs larger work, we recommend a short-term fix that removes the security risk first; a more thorough fix can then follow on your team's own schedule. If that is not possible, please reach out to the security team. Bugs that cannot progress without new information can also be marked as <code>stalled</code>.
+</p>
