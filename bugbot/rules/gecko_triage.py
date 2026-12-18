@@ -28,25 +28,7 @@ TEAM_FILE_URL = TEAMS + "/{team}/team.toml?ref=master"
 # Asks the contents API for the file's text instead of JSON.
 RAW = {"Accept": "application/vnd.github.raw"}
 
-# A change to these fields alone asks for no triage. The relation fields also change
-# when another bug links to this one.
-QUIET_FIELDS = {
-    "cc",
-    "comment_tag",
-    "votes",
-    "cf_rank",
-    "cf_fx_points",
-    "cf_fx_iteration",
-    "cf_accessibility_severity",
-    "blocks",
-    "depends_on",
-    "see_also",
-    "regressed_by",
-    "regressions",
-}
-# Release status and tracking flags, such as `cf_status_firefox150`.
-QUIET_PREFIXES = ("cf_status_", "cf_tracking_")
-# A bug moved into the team's components asks for triage, also when a bot moved it.
+# A bug moved into the team's components asks for triage, whoever moved it.
 MOVE_FIELDS = {"product", "component"}
 # The field changes of a triage post land a moment after its comment.
 POST_SLACK = timedelta(minutes=2)
@@ -59,13 +41,12 @@ def _time(value: str) -> datetime:
 def last_real_activity(
     history: list[dict], comments: list[dict], start: datetime
 ) -> str | None:
-    """The time of the newest change since ``start`` that asks for triage, or None.
+    """The time of the newest activity since ``start`` that asks for triage, or None.
 
-    The filing of the bug (comment 0) counts, whoever filed it, and so does a move
-    into another product or component. Other activity must come from a person, not
-    a bot. A comment counts, unless it is a gecko-triage comment. A field change
-    counts, unless it changes only quiet fields, or it is part of a gecko-triage
-    post: the same account, within POST_SLACK of its comment.
+    That is the filing of the bug (comment 0), whoever filed it, a comment by a person
+    that is not a gecko-triage comment, or a move into another product or component.
+    A move that is part of a gecko-triage post, by the same account within POST_SLACK
+    of its comment, does not count.
     """
     posts = [
         (c["creator"], _time(c["creation_time"]))
@@ -88,17 +69,11 @@ def last_real_activity(
         when = _time(entry["when"])
         if when < start:
             continue
+        if not any(c["field_name"] in MOVE_FIELDS for c in entry["changes"]):
+            continue
         if any(entry["who"] == who and abs(when - t) <= POST_SLACK for who, t in posts):
             continue
-        fields = {c["field_name"] for c in entry["changes"]}
-        if utils.is_bot_email(entry["who"]):
-            if fields & MOVE_FIELDS:
-                times.append(entry["when"])
-            continue
-        if any(
-            f not in QUIET_FIELDS and not f.startswith(QUIET_PREFIXES) for f in fields
-        ):
-            times.append(entry["when"])
+        times.append(entry["when"])
     return max(times, key=_time) if times else None
 
 

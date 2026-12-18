@@ -166,65 +166,48 @@ def test_a_comment_by_a_person_is_real_activity():
     assert last_real_activity([], comments, START) == IN_WINDOW
 
 
-def test_a_field_change_by_a_person_is_real_activity():
-    history = [_change(PERSON, IN_WINDOW, "severity")]
+@pytest.mark.parametrize("field", ["product", "component"])
+def test_a_move_into_the_team_is_real_activity(field):
+    history = [_change(PERSON, IN_WINDOW, field)]
     assert last_real_activity(history, [], START) == IN_WINDOW
 
 
 def test_the_newest_real_activity_counts():
-    history = [_change(PERSON, LATER, "status")]
+    history = [_change(PERSON, LATER, "component")]
     comments = [_comment(PERSON, IN_WINDOW)]
     assert last_real_activity(history, comments, START) == LATER
-
-
-def test_a_triage_post_and_the_fields_it_changes_are_no_activity():
-    comments = [_comment(TRIAGE, IN_WINDOW, AGENT)]
-    history = [
-        _change(TRIAGE, IN_WINDOW, "flagtypes.name", "priority"),
-        _change(TRIAGE, A_MINUTE_LATER, "comment_tag"),
-    ]
-    assert last_real_activity(history, comments, START) is None
-
-
-def test_a_change_by_the_same_account_long_after_its_post_counts():
-    comments = [_comment(TRIAGE, IN_WINDOW, AGENT)]
-    history = [_change(TRIAGE, LATEST, "status")]
-    assert last_real_activity(history, comments, START) == LATEST
 
 
 @pytest.mark.parametrize(
     "fields",
     [
+        ("severity",),
+        ("status",),
+        ("summary",),
         ("cc",),
-        ("blocks",),
         ("depends_on",),
-        ("see_also",),
-        ("regressed_by",),
-        ("regressions",),
-        ("comment_tag",),
-        ("cc", "depends_on"),
+        ("cf_status_firefox150",),
+        ("status", "priority"),
     ],
 )
-def test_cc_tag_and_relation_changes_are_no_activity(fields):
+def test_a_field_change_that_is_not_a_move_is_no_activity(fields):
     history = [_change(PERSON, IN_WINDOW, *fields)]
     assert last_real_activity(history, [], START) is None
 
 
-@pytest.mark.parametrize(
-    "field",
-    [
-        "cf_status_firefox150",
-        "cf_tracking_firefox150",
-        "votes",
-        "cf_rank",
-        "cf_fx_points",
-        "cf_fx_iteration",
-        "cf_accessibility_severity",
-    ],
-)
-def test_release_flags_votes_and_ranks_are_no_activity(field):
-    history = [_change(PERSON, IN_WINDOW, field)]
-    assert last_real_activity(history, [], START) is None
+def test_a_triage_post_and_its_move_are_no_activity():
+    comments = [_comment(TRIAGE, IN_WINDOW, AGENT)]
+    history = [
+        _change(TRIAGE, IN_WINDOW, "priority", "component"),
+        _change(TRIAGE, A_MINUTE_LATER, "comment_tag"),
+    ]
+    assert last_real_activity(history, comments, START) is None
+
+
+def test_a_move_by_the_same_account_long_after_its_post_counts():
+    comments = [_comment(TRIAGE, IN_WINDOW, AGENT)]
+    history = [_change(TRIAGE, LATEST, "component")]
+    assert last_real_activity(history, comments, START) == LATEST
 
 
 def test_a_new_bug_counts_also_when_a_bot_filed_it():
@@ -244,14 +227,13 @@ def test_a_move_in_a_triage_post_by_a_bot_is_no_activity():
     assert last_real_activity(history, comments, START) is None
 
 
-def test_a_bot_is_no_activity():
-    history = [_change("bot@mozilla.tld", IN_WINDOW, "status")]
+def test_a_bot_comment_is_no_activity():
     comments = [_comment("bot@mozilla.tld", IN_WINDOW)]
-    assert last_real_activity(history, comments, START) is None
+    assert last_real_activity([], comments, START) is None
 
 
 def test_activity_before_the_window_is_no_activity():
-    history = [_change(PERSON, BEFORE_START, "status")]
+    history = [_change(PERSON, BEFORE_START, "component")]
     comments = [_comment(PERSON, BEFORE_START)]
     assert last_real_activity(history, comments, START) is None
 
