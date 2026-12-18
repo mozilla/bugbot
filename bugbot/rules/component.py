@@ -301,12 +301,12 @@ class Component(BzCleaner):
                     {
                         "cc": {"add": cc},
                         "comment": {
-                            "body": f"The [Bugbug](https://github.com/mozilla/bugbug/) bot thinks this bug should belong to the '{data['product']}::{data['component']}' component, and is moving the bug to that component. Please correct in case you think the bot is wrong."
+                            "body": f"BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug should belong to the '{data['product']}::{data['component']}' component, and is moving the bug to that component. Please correct in case you think BugBot is wrong."
                             if (
                                 data["product"] != "Firefox"
                                 or data["component"] != "General"
                             )
-                            else f"The [Bugbug](https://github.com/mozilla/bugbug/) bot thinks this bug should belong to the '{data['suggested_product']}::{data['suggested_component']}' component, but is not confident enough to move the bug to that component."
+                            else f"BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug should belong to the '{data['suggested_product']}::{data['suggested_component']}' component, but is not confident enough to move the bug to that component."
                         },
                     }
                 )

@@ -8,8 +8,8 @@ from bugbot.bzcleaner import BzCleaner
 from bugbot.utils import nice_round
 
 COMMENT = """
-The [Bugbug](https://github.com/mozilla/bugbug/) bot thinks this bug is invalid.
-If you think the bot is wrong, please reopen the bug and move it back to its prior component.
+BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug is invalid.
+If you think BugBot is wrong, please reopen the bug and move it back to its prior component.
 If your bug description is written in a non-English language, please use Google Translate or a similar service to translate it.
 
 Please note that this is a production bug database used by the Mozilla community to develop Firefox, Thunderbird and other products.
