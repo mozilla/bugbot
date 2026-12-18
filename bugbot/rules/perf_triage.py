@@ -182,6 +182,9 @@ class PerfTriage(BzCleaner):
 
         # A meta bug tracks other bugs; it has no single problem to rate.
         params.update(keywords="meta", keywords_type="nowords")
+        # Performance impact rates the harm a defect does; an enhancement or a
+        # task has none to rate.
+        params.update(bug_type="defect")
 
         return params
 

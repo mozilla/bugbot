@@ -147,6 +147,10 @@ def test_skips_meta_bugs():
     assert params["keywords_type"] == "nowords"
 
 
+def test_skips_enhancements_and_tasks():
+    assert _rule().get_bz_params(DATE)["bug_type"] == "defect"
+
+
 def test_queries_only_open_bugs_in_named_products():
     rule = _rule()
     params = rule.get_bz_params(DATE)
