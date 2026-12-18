@@ -57,3 +57,14 @@ def test_excludes_performance_components():
     assert excluded == performancebug.PERFORMANCE_COMPONENTS
     # Performance tooling, not a performance problem component.
     assert ("Testing", "Performance") not in excluded
+
+
+def test_autofix_comment_does_not_call_bugbug_a_bot():
+    rule, _, _ = _run({"1": _bug(1)}, {"1": 0.75})
+
+    body = rule.autofix_changes["1"]["comment"]["body"]
+    assert body.startswith(
+        "BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks"
+    )
+    assert "BugBot is wrong" in body
+    assert "bot" not in body.replace("BugBot", "")
