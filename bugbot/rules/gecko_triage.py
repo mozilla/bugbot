@@ -3,8 +3,10 @@
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import sys
+from datetime import datetime, timedelta, timezone
 
 import requests
+from libmozdata.bugzilla import Bugzilla
 
 from bugbot import logger, utils
 from bugbot.bzcleaner import BzCleaner
@@ -25,6 +27,54 @@ TEAMS_URL = f"{TEAMS}?ref=master"
 TEAM_FILE_URL = TEAMS + "/{team}/team.toml?ref=master"
 # Asks the contents API for the file's text instead of JSON.
 RAW = {"Accept": "application/vnd.github.raw"}
+
+# A bug moved into the team's components asks for triage, whoever moved it.
+MOVE_FIELDS = {"product", "component"}
+# The field changes of a triage post land a moment after its comment.
+POST_SLACK = timedelta(minutes=2)
+
+
+def _time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def last_real_activity(
+    history: list[dict], comments: list[dict], start: datetime
+) -> str | None:
+    """The time of the newest activity since ``start`` that asks for triage, or None.
+
+    That is the filing of the bug (comment 0), whoever filed it, a comment by a person
+    that is not a gecko-triage comment, or a move into another product or component.
+    A move that is part of a gecko-triage post, by the same account within POST_SLACK
+    of its comment, does not count.
+    """
+    posts = [
+        (c["creator"], _time(c["creation_time"]))
+        for c in comments
+        if AGENT in (c.get("tags") or [])
+    ]
+    times = [
+        c["creation_time"]
+        for c in comments
+        if _time(c["creation_time"]) >= start
+        and (
+            c.get("count") == 0
+            or (
+                AGENT not in (c.get("tags") or [])
+                and not utils.is_bot_email(c["creator"])
+            )
+        )
+    ]
+    for entry in history:
+        when = _time(entry["when"])
+        if when < start:
+            continue
+        if not any(c["field_name"] in MOVE_FIELDS for c in entry["changes"]):
+            continue
+        if any(entry["who"] == who and abs(when - t) <= POST_SLACK for who, t in posts):
+            continue
+        times.append(entry["when"])
+    return max(times, key=_time) if times else None
 
 
 def team_components() -> dict[str, list[tuple[str, str]]]:
@@ -81,6 +131,8 @@ class GeckoTriage(BzCleaner):
         super().__init__()
         self.max_triggers = self.get_config("max_triggers", 20)
         self.left_for_next_run = 0
+        self.now = datetime.now(timezone.utc)
+        self.window_start = self.now
 
     def description(self):
         return (
@@ -100,8 +152,9 @@ class GeckoTriage(BzCleaner):
         # The last 24 hours per day of `days_lookup`. `get_dates` would start at
         # midnight UTC, so two daily runs would see the same bugs.
         hours = 24 * self.get_config("days_lookup", 1)
+        self.window_start = self.now - timedelta(hours=hours)
         params = {
-            "include_fields": ["id", "summary", "last_change_time"],
+            "include_fields": ["id", "summary", "last_change_time", "creation_time"],
             "bug_type": "defect",
             "resolution": "---",
         }
@@ -109,19 +162,71 @@ class GeckoTriage(BzCleaner):
         params.update(
             {f"f{n}": "delta_ts", f"o{n}": "greaterthan", f"v{n}": f"-{hours}h"}
         )
+        # The agent never runs on a restricted bug, and skips a bug that someone owns
+        # and a meta bug.
+        # TODO: Triage restricted bugs when the agent supports them.
+        n = utils.get_last_field_num(params)
+        params.update({f"f{n}": "bug_group", f"o{n}": "isempty"})
+        for field, operator, value in (
+            ("assigned_to", "equals", "nobody@mozilla.org"),
+            ("keywords", "nowords", "meta"),
+        ):
+            n = utils.get_last_field_num(params)
+            params.update({f"f{n}": field, f"o{n}": operator, f"v{n}": value})
         utils.add_prod_comp_to_query(params, [f"{p}::{c}" for p, c in self.components])
         return params
 
     def handle_bug(self, bug, data):
         # `bughandler` builds each row from id and summary, so the dedupe key's
         # field is carried over by hand.
-        data[str(bug["id"])] = {"last_change_time": bug["last_change_time"]}
+        data[str(bug["id"])] = {
+            "last_change_time": bug["last_change_time"],
+            "creation_time": bug["creation_time"],
+        }
         return bug
 
     def get_bugs(self, date="today", bug_ids=[], chunk_size=None):
+        bugs = super().get_bugs(date=date, bug_ids=bug_ids, chunk_size=chunk_size)
         return self.trigger_runs(
-            super().get_bugs(date=date, bug_ids=bug_ids, chunk_size=chunk_size)
+            self.keep_real_activity(bugs, self.fetch_activity(bugs))
         )
+
+    def fetch_activity(self, bugs: dict) -> dict:
+        """The `last_real_activity` of each bug, from its history and comments."""
+        if not bugs:
+            return {}
+        histories: dict = {}
+        comments: dict = {}
+
+        def history_handler(bug, data):
+            data[str(bug["id"])] = bug["history"]
+
+        def comment_handler(bug, bugid, data):
+            data[str(bugid)] = bug["comments"]
+
+        Bugzilla(
+            bugids=list(bugs),
+            historyhandler=history_handler,
+            historydata=histories,
+            commenthandler=comment_handler,
+            commentdata=comments,
+            comment_include_fields=["creator", "creation_time", "tags", "count"],
+        ).get_data().wait()
+        return {
+            bugid: last_real_activity(
+                histories.get(bugid, []), comments.get(bugid, []), self.window_start
+            )
+            for bugid in bugs
+        }
+
+    def keep_real_activity(self, bugs: dict, activity: dict) -> dict:
+        """The bugs with real activity in the window, each with its time."""
+        kept = {}
+        for bugid, bug in bugs.items():
+            if activity.get(bugid):
+                bug["activity"] = activity[bugid]
+                kept[bugid] = bug
+        return kept
 
     def trigger_runs(self, bugs: dict) -> dict:
         """Start a run per bug, and return the ones started."""
@@ -140,7 +245,18 @@ class GeckoTriage(BzCleaner):
             raise ValueError(f"HACKBOT_API_URL is not set; cannot start {AGENT} runs")
 
         triggered: dict = {}
-        for bugid, bug in bugs.items():
+        # New bugs first, then the latest activity, so that new work never waits
+        # behind old bugs under the cap.
+        items = sorted(
+            bugs.items(),
+            key=lambda item: (
+                "creation_time" in item[1]
+                and _time(item[1]["creation_time"]) >= self.window_start,
+                item[1].get("activity", ""),
+            ),
+            reverse=True,
+        )
+        for bugid, bug in items:
             if len(triggered) >= self.max_triggers:
                 logger.warning(
                     "Reached the cap of %d %s runs for %s",
