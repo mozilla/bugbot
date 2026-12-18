@@ -178,6 +178,12 @@ python -m bugbot.rules.inactive_reviewer --production
 # Nag on fuzz blocker bugs
 python -m bugbot.rules.fuzz_blockers --production
 
+# Nag on externally reported sec-high bugs that are approaching their fix deadline
+python -m bugbot.rules.security_unfixed_high --production
+
+# Nag on unfixed sec-critical bugs
+python -m bugbot.rules.security_unfixed_critical --production
+
 # Detect bugs with small crash volume
 python -m bugbot.rules.crash_small_volume --production
 
