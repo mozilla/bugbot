@@ -9,10 +9,12 @@ from bugbot import utils
 from bugbot.rules.perf_triage import (
     HACKBOT_EMAIL,
     PENDING,
+    PERF_TRIAGE_MARKER,
     TRIAGED_COMPONENT,
     PerfTriage,
     asks_for_diagnostics,
     diagnostics_needinfos,
+    is_perf_triage_comment,
 )
 
 REPORTER_MAIL = "reporter@example.org"
@@ -73,7 +75,11 @@ def _chart(params):
     for i in indexes:
         field = params[f"f{i}"]
         if field == "OP":
-            group = {"join": params.get(f"j{i}", "AND"), "items": []}
+            group = {
+                "join": params.get(f"j{i}", "AND"),
+                "negated": bool(params.get(f"n{i}")),
+                "items": [],
+            }
             stack[-1].append(group)
             stack.append(group["items"])
         elif field == "CP":
@@ -86,7 +92,12 @@ def _chart(params):
 
 
 def _top(params):
-    (top,) = [item for item in _chart(params) if isinstance(item, dict)]
+    """The top-level OR's items; the negated skip group sits beside it."""
+    (top,) = [
+        item
+        for item in _chart(params)
+        if isinstance(item, dict) and not item["negated"]
+    ]
     assert top["join"] == "OR"
     return top["items"]
 
@@ -136,9 +147,28 @@ def test_a_bug_in_the_triaged_component_qualifies():
     assert _recently(moved, "component", component, start_date)
 
 
-def test_skips_bugs_hackbot_has_commented_on():
+def test_skips_bugs_perf_triage_has_commented_on():
     chart = _chart(_rule().get_bz_params(DATE))
-    assert (True, "commenter", "equals", HACKBOT_EMAIL) in chart
+    (skip,) = [g for g in chart if isinstance(g, dict) and g["negated"]]
+    assert skip["join"] == "AND"
+    assert (False, "commenter", "equals", HACKBOT_EMAIL) in skip["items"]
+    assert (False, "longdesc", "substring", PERF_TRIAGE_MARKER) in skip["items"]
+
+
+def test_another_agents_comment_is_not_perf_triage():
+    # 2087757: bug-fix attached a patch; the bug was never rated.
+    patch = {"creator": HACKBOT_EMAIL, "text": "---\nhackbot:\n  agent: bug-fix\n---\n"}
+    assert not is_perf_triage_comment(patch)
+    assert is_perf_triage_comment(
+        {"creator": HACKBOT_EMAIL, "text": "---\nhackbot:\n  agent: perf-triage\n"}
+    )
+    # 1840252: another agent's triage that mentions the calculator.
+    assert not is_perf_triage_comment(
+        {"creator": HACKBOT_EMAIL, "text": "The Performance Impact Calculator has"}
+    )
+    assert not is_perf_triage_comment(
+        {"creator": "person@example.org", "text": "agent: perf-triage"}
+    )
 
 
 def test_skips_meta_bugs():
