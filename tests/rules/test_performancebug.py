@@ -64,7 +64,7 @@ def test_autofix_comment_does_not_call_bugbug_a_bot():
 
     body = rule.autofix_changes["1"]["comment"]["body"]
     assert body.startswith(
-        "BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks"
+        "Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks"
     )
-    assert "BugBot is wrong" in body
-    assert "bot" not in body.replace("BugBot", "")
+    assert "you think this is wrong" in body
+    assert "bot" not in body.lower()

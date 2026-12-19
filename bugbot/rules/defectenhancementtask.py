@@ -147,7 +147,7 @@ class DefectEnhancementTask(BzCleaner):
                 "type": suggestion,
                 "cc": {"add": cc},
                 "comment": {
-                    "body": f"BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug is a [{suggestion}](https://firefox-source-docs.mozilla.org/bug-mgmt/guides/bug-types.html), but please change it back in case of error."
+                    "body": f"Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks this bug is a [{suggestion}](https://firefox-source-docs.mozilla.org/bug-mgmt/guides/bug-types.html), but please change it back in case of error."
                 },
             }
             for bug_id, suggestion in self.autofix_type.items()

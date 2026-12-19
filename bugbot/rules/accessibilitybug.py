@@ -97,7 +97,7 @@ class AccessibilityBug(BzCleaner):
                 "keywords": {"add": ["access"]},
                 "cc": {"add": cc},
                 "comment": {
-                    "body": "BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug is an accessibility bug, but please revert this change in case of error."
+                    "body": "Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks this bug is an accessibility bug, but please revert this change in case of error."
                 },
             }
             for bug_id in self.autofix_access

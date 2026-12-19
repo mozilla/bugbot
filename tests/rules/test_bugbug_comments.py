@@ -11,13 +11,15 @@ RULES_DIR = Path(__file__).parent.parent.parent / "bugbot" / "rules"
 
 def test_spam_comment_does_not_call_bugbug_a_bot():
     assert spambug.COMMENT.startswith(
-        "BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks"
+        "Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks"
     )
-    assert "If you think BugBot is wrong" in spambug.COMMENT
+    assert "If you think this is wrong" in spambug.COMMENT
 
 
 def test_rule_comments_do_not_call_bugbug_a_bot():
-    # The comments are posted by the BugBot account, so "the Bugbug bot" reads as
-    # if a second bot was involved.
+    # The comments are posted by the BugBot account, so they don't need to
+    # mention any bot.
     for path in RULES_DIR.glob("*.py"):
-        assert "bugbug/) bot" not in path.read_text(), path.name
+        source = path.read_text()
+        assert "bugbug/) bot" not in source, path.name
+        assert "BugBot, using" not in source, path.name

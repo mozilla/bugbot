@@ -285,12 +285,12 @@ class Component(BzCleaner):
                     {
                         "cc": {"add": cc},
                         "comment": {
-                            "body": f"BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug should belong to the '{data['product']}::{data['component']}' component, and is moving the bug to that component. Please correct in case you think BugBot is wrong."
+                            "body": f"Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks this bug should belong to the '{data['product']}::{data['component']}' component, and is moving the bug to that component. Please correct in case you think this is wrong."
                             if (
                                 data["product"] != "Firefox"
                                 or data["component"] != "General"
                             )
-                            else f"BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug should belong to the '{data['suggested_product']}::{data['suggested_component']}' component, but is not confident enough to move the bug to that component."
+                            else f"Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks this bug should belong to the '{data['suggested_product']}::{data['suggested_component']}' component, but is not confident enough to move the bug to that component."
                         },
                     }
                 )

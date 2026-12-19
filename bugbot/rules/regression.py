@@ -108,7 +108,7 @@ class Regression(BzCleaner):
 
             if confidence != 1.0:
                 autofix_change[bug_id]["comment"] = {
-                    "body": "BugBot, using the [Bugbug](https://github.com/mozilla/bugbug/) model, thinks this bug is a regression, but please revert this change in case of error."
+                    "body": "Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks this bug is a regression, but please revert this change in case of error."
                 }
 
         return autofix_change
