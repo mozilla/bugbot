@@ -126,7 +126,7 @@ class PerformanceBug(BzCleaner):
                 self.autofix_changes[str(bug_id)] = {
                     "cf_performance_impact": "?",
                     "comment": {
-                        "body": "The [Bugbug](https://github.com/mozilla/bugbug/) bot thinks this bug describes a performance problem, and is requesting performance triage. In case you think the bot is wrong, please set the Performance Impact field to `none`, so that the bot can learn from it."
+                        "body": "Our [ML model](https://github.com/mozilla/ai-dev/tree/master/docs/bugbug) thinks this bug describes a performance problem, and is requesting performance triage. In case you think this is wrong, please set the Performance Impact field to `none`, so that the model can learn from it."
                     },
                 }
 
